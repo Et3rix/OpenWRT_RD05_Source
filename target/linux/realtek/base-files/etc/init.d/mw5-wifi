@@ -21,9 +21,11 @@ boot() {
 	[ -x /usr/sbin/mw5-wifi ] || return 0
 	if [ "$(cat /tmp/sysinfo/board_name 2>/dev/null)" = xiaomi,r4-rd05 ] &&
 	   [ -x /lib/netifd/rtl8197f-wireless.sh ]; then
-		/usr/sbin/mw5-wifi netifd-migrate || return 1
-		# netifd is the sole AP owner on RD05, including after first migration.
-		wifi reload
+		if ! uci -q show wireless 2>/dev/null | grep -qE "='?(wifi-device|wifi-iface)'?$"; then
+			/usr/sbin/mw5-wifi netifd-migrate || return 1
+			# Reload netifd only when initial migration actually wrote new wireless sections.
+			wifi reload
+		fi
 		return
 	fi
 	/usr/sbin/mw5-wifi init >/dev/null 2>&1 || return 0

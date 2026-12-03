@@ -66,7 +66,7 @@ rd05_netifd_managed() {
 rd05_migrate_wireless() {
 	rd05_netifd_managed || return 0
 	# Preserve an existing real wireless configuration and all of its keys.
-	uci -q show wireless 2>/dev/null | grep -q "='wifi-device'$" && return 0
+	uci -q show wireless 2>/dev/null | grep -qE "='?(wifi-device|wifi-iface)'?$" && return 0
 	load_config
 	mkdir -p /etc/config
 	[ -e /etc/config/wireless ] || touch /etc/config/wireless || return 1

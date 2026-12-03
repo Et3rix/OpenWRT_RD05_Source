@@ -1580,6 +1580,25 @@ index 35605ab..adb24db 100755
  esac
  
  board_config_flush
+diff --git a/target/linux/realtek/base-files/etc/init.d/mw5-wifi b/target/linux/realtek/base-files/etc/init.d/mw5-wifi
+index cde72bc..eb21ec7 100755
+--- a/target/linux/realtek/base-files/etc/init.d/mw5-wifi
++++ b/target/linux/realtek/base-files/etc/init.d/mw5-wifi
+@@ -21,9 +21,11 @@ boot() {
+ 	[ -x /usr/sbin/mw5-wifi ] || return 0
+ 	if [ "$(cat /tmp/sysinfo/board_name 2>/dev/null)" = xiaomi,r4-rd05 ] &&
+ 	   [ -x /lib/netifd/rtl8197f-wireless.sh ]; then
+-		/usr/sbin/mw5-wifi netifd-migrate || return 1
+-		# netifd is the sole AP owner on RD05, including after first migration.
+-		wifi reload
++		if ! uci -q show wireless 2>/dev/null | grep -qE "='?(wifi-device|wifi-iface)'?$"; then
++			/usr/sbin/mw5-wifi netifd-migrate || return 1
++			# Reload netifd only when initial migration actually wrote new wireless sections.
++			wifi reload
++		fi
+ 		return
+ 	fi
+ 	/usr/sbin/mw5-wifi init >/dev/null 2>&1 || return 0
 diff --git a/target/linux/realtek/base-files/lib/preinit/79_rd05_clean_overlay b/target/linux/realtek/base-files/lib/preinit/79_rd05_clean_overlay
 new file mode 100644
 index 0000000..57aeb47
@@ -1622,9 +1641,18 @@ index 0000000..57aeb47
 +
 +[ "$INITRAMFS" = "1" ] || boot_hook_add preinit_main rd05_check_rootfs_data
 diff --git a/target/linux/realtek/base-files/usr/sbin/mw5-wifi b/target/linux/realtek/base-files/usr/sbin/mw5-wifi
-index c30286e..389a560 100755
+index c30286e..f009fff 100755
 --- a/target/linux/realtek/base-files/usr/sbin/mw5-wifi
 +++ b/target/linux/realtek/base-files/usr/sbin/mw5-wifi
+@@ -66,7 +66,7 @@ rd05_netifd_managed() {
+ rd05_migrate_wireless() {
+ 	rd05_netifd_managed || return 0
+ 	# Preserve an existing real wireless configuration and all of its keys.
+-	uci -q show wireless 2>/dev/null | grep -q "='wifi-device'$" && return 0
++	uci -q show wireless 2>/dev/null | grep -qE "='?(wifi-device|wifi-iface)'?$" && return 0
+ 	load_config
+ 	mkdir -p /etc/config
+ 	[ -e /etc/config/wireless ] || touch /etc/config/wireless || return 1
 @@ -433,6 +433,10 @@ ensure_bridge_member() {
  }
  
