@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Xiaomi Mi Router 4A Gigabit Edition (RD05):
+# Stock Xiaomi maps mtd6 "rootfs" across 0x350000..0xe60000, overlapping the
+# start of OpenWrt's fixed mtd8 "rootfs_data" (0x880000..0x1000000).  If a
+# fresh install did not erase the tail of stock rootfs, stale SquashFS bytes at
+# 0x880000 cause Linux JFFS2 to refuse mounting (-EIO) and fall back to tmpfs.
+# Detect stale non-JFFS2/non-erased data once before 80_mount_root and erase it.
+
+rd05_check_rootfs_data() {
+	. /lib/functions.sh
+	. /lib/functions/system.sh
+
+	[ "$(board_name)" = "xiaomi,r4-rd05" ] || return 0
+
+	local idx
+	idx="$(find_mtd_index rootfs_data)"
+	[ -n "$idx" ] || return 0
+	[ -c "/dev/mtd$idx" ] || return 0
+
+	local hdr
+	hdr="$(dd if="/dev/mtd$idx" bs=4 count=1 2>/dev/null | hexdump -v -e '4/1 "%02x"')"
+	[ -n "$hdr" ] || return 0
+
+	case "$hdr" in
+		ffffffff|8519*|*8519|1985*|*1985|deadc0de|dec0adde)
+			return 0
+			;;
+		*)
+			echo "rd05-preinit: stale non-JFFS2 header ($hdr) in rootfs_data (mtd$idx), erasing for first boot..." > /dev/kmsg
+			mtd erase rootfs_data
+			;;
+	esac
+}
+
+[ "$INITRAMFS" = "1" ] || boot_hook_add preinit_main rd05_check_rootfs_data

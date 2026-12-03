@@ -1,0 +1,28 @@
+--- a/src/drivers/driver_nl80211.c
++++ b/src/drivers/driver_nl80211.c
+@@ -8774,6 +8774,25 @@
+ 	if (!br_added && br_ifindex &&
+ 	    (params->num_bridge == 0 || !params->bridge[0]))
+ 		add_ifidx(drv, br_ifindex, drv->ifindex);
++
++	/* MW5: monitor bridge VLAN devices.  With VLAN filtering enabled on the
++	 * bridge, frames delivered to the local stack are handed to the VLAN netdev
++	 * (e.g. br-lan.9), not to the bridge itself.  Without those ifindexes in the
++	 * monitored list handle_eapol() drops every EAPOL RX frame and the 4-way
++	 * handshake never completes. */
++	if (bss->brname[0]) {
++		struct if_nameindex *ifs = if_nameindex(), *it;
++		size_t blen = os_strlen(bss->brname);
++
++		if (ifs) {
++			for (it = ifs; it->if_index; it++) {
++				if (os_strncmp(it->if_name, bss->brname, blen) == 0 &&
++				    it->if_name[blen] == '.')
++					add_ifidx(drv, it->if_index, drv->ifindex);
++			}
++			if_freenameindex(ifs);
++		}
++	}
+ 
+ 	drv->rtnl_sk = nl_socket_alloc();
+ 	if (drv->rtnl_sk == NULL) {

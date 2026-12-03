@@ -1,0 +1,18 @@
+CONFIG_TARGET_realtek=y
+CONFIG_TARGET_realtek_rtl8197f=y
+CONFIG_TARGET_realtek_rtl8197f_DEVICE_xiaomi_r4_rd05=y
+CONFIG_PACKAGE_kmod-crypto-lib-chacha20=m
+CONFIG_PACKAGE_kmod-crypto-lib-chacha20poly1305=m
+CONFIG_PACKAGE_kmod-crypto-lib-curve25519=m
+CONFIG_PACKAGE_kmod-crypto-lib-poly1305=m
+CONFIG_PACKAGE_kmod-nf-tproxy=m
+CONFIG_PACKAGE_kmod-nfnetlink-queue=m
+CONFIG_PACKAGE_kmod-nft-queue=m
+CONFIG_PACKAGE_kmod-nft-tproxy=m
+CONFIG_PACKAGE_kmod-tun=m
+CONFIG_PACKAGE_kmod-udptunnel4=m
+CONFIG_PACKAGE_kmod-udptunnel6=m
+CONFIG_PACKAGE_kmod-wireguard=m
+# CONFIG_PACKAGE_kmod-crypto-kpp is not set
+CONFIG_KERNEL_BUILD_USER="openwrt"
+CONFIG_KERNEL_BUILD_DOMAIN="rd05"
